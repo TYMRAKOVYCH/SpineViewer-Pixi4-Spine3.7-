@@ -1,12 +1,10 @@
 import * as PIXI from 'pixi.js';
+import 'pixi-spine';
 import Vue from 'vue';
-import {
-  SkeletonJson,
-  SkeletonBinary,
-  TextureAtlas,
-  AtlasAttachmentLoader,
-} from '@pixi-spine/all-4.1';
-import { imageLoaderAdapter } from '@pixi-spine/loader-base';
+
+const {
+  TextureAtlas, SkeletonJson, SkeletonBinary, AtlasAttachmentLoader,
+} = PIXI.spine.core;
 
 export const EVENT_ADD_ANIMATION = 'EVENT_ADD_ANIMATION';
 export const EVENT_SET_ANIMATION = 'EVENT_SET_ANIMATION';
@@ -70,25 +68,23 @@ export const parseSpineFiles = (filesList) => new Promise((resolve, reject) => {
     }
   }
 
-  const cachedName = `${rawSpineData.filename}_atlas_page_`;
-  filesList
-    .filter((fileObj) => fileObj.filename.toLowerCase()
-      .endsWith('.png')
-      || fileObj.filename.toLowerCase()
-        .endsWith('.jpg')
-      || fileObj.filename.toLowerCase()
-        .endsWith('.webp') || fileObj.filename.toLowerCase()
-      .endsWith('.avif'))
-    .forEach((fileObj) => {
-      const resName = cachedName + fileObj.filename;
-      const resource = new PIXI.LoaderResource(resName, '');
-      resource.texture = PIXI.Texture.from(fileObj.fileBody);
-      PIXI.Loader.shared.resources[resName] = resource;
-    });
-  const adapter = imageLoaderAdapter(PIXI.Loader.shared, cachedName, '', {});
+  const imageFiles = filesList.filter((fileObj) => {
+    const fn = fileObj.filename.toLowerCase();
+    return fn.endsWith('.png') || fn.endsWith('.jpg') || fn.endsWith('.jpeg') || fn.endsWith('.webp') || fn.endsWith('.avif');
+  });
+
+  const textureLoader = (path, loaderFunction) => {
+    const imgFile = imageFiles.find((f) => f.filename === path || f.filename.endsWith(path));
+    if (!imgFile) {
+      reject(new Error(`Atlas image not found: ${path}`));
+      return;
+    }
+    const baseTexture = PIXI.BaseTexture.from(imgFile.fileBody);
+    loaderFunction(baseTexture);
+  };
 
   // eslint-disable-next-line no-new
-  new TextureAtlas(rawAtlas.fileBody, adapter, ((spineAtlas) => {
+  new TextureAtlas(rawAtlas.fileBody, textureLoader, ((spineAtlas) => {
     parser.attachmentLoader = new AtlasAttachmentLoader(spineAtlas);
 
     let spineData;
@@ -107,7 +103,9 @@ export const parseSpineFiles = (filesList) => new Promise((resolve, reject) => {
 });
 
 export const cleanupSpineData = () => {
-  PIXI.Loader.shared.resources = {};
+  if (PIXI.loader && PIXI.loader.resources) {
+    PIXI.loader.resources = {};
+  }
 };
 
 /**

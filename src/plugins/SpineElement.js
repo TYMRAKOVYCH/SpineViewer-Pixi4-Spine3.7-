@@ -1,51 +1,30 @@
-import {
-  SkeletonData,
-  Spine,
-  Skeleton,
-  AnimationStateData,
-  AnimationState,
-  RegionAttachment,
-  MeshAttachment,
-  ClippingAttachment,
-} from '@pixi-spine/all-4.1';
+import * as PIXI from 'pixi.js';
+import 'pixi-spine';
+
+const { Spine, SpineSprite } = PIXI.spine;
+const { RegionAttachment, MeshAttachment, ClippingAttachment } = PIXI.spine.core;
 
 export default class SpineElement extends Spine {
   constructor(spineData) {
-    super(new SkeletonData());
     try {
-      this.changeSkeleton(spineData);
+      super(spineData);
     } catch (err) {
-      // eslint-disable-next-line
-      console.log(`Spine element cannot be created, name '${spineData.name}'. Error ${err}`);
+      // eslint-disable-next-line no-console
+      console.log(`Spine element cannot be created, name '${spineData?.name}'. Error ${err}`);
+      throw err;
     }
-  }
-
-  changeSkeleton(spineData) {
-    this.spineData = spineData;
-    this.skeleton = new Skeleton(this.spineData);
-    this.skeleton.updateWorldTransform();
-
-    this.stateData = new AnimationStateData(this.spineData);
-
-    this.state = new AnimationState(this.stateData);
-
-    this.createChildren();
-    this.autoUpdate = true;
-    this.tintRgb = new Float32Array([1, 1, 1]);
-
-    return true;
   }
 
   createChildren() {
     this.slotContainers = [];
-
     this.tempClipContainers = [];
 
     this.removeChildren();
 
+    const { skeleton } = this;
     // eslint-disable-next-line no-plusplus
-    for (let i = 0, n = this.skeleton.slots.length; i < n; i++) {
-      const slot = this.skeleton.slots[i];
+    for (let i = 0, n = skeleton.slots.length; i < n; i++) {
+      const slot = skeleton.slots[i];
       const attachment = slot.getAttachment();
       const slotContainer = this.newContainer();
       // eslint-disable-next-line no-multi-assign
@@ -87,3 +66,5 @@ export default class SpineElement extends Spine {
     return origin;
   }
 }
+
+export { SpineSprite };

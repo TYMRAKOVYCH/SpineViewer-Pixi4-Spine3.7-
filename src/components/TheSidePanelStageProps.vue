@@ -72,9 +72,12 @@
 
 <script>
 
-import { RENDERER_TYPE, utils } from 'pixi.js';
+import * as PIXI from 'pixi.js';
 import { mapGetters } from 'vuex';
 import AppImageResource from './AppImageResource.vue';
+
+const { RENDERER_TYPE } = PIXI;
+const { utils } = PIXI;
 
 export default {
   name: 'TheSidePanelStageProps',
