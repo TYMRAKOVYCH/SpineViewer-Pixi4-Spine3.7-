@@ -311,7 +311,8 @@ export default {
       }
 
       if (!asArray.some(endsWith('.png')) && !asArray.some(endsWith('.jpg'))
-        && !asArray.some(endsWith('.webp')) && !asArray.some(endsWith('.avif'))) {
+        && !asArray.some(endsWith('.jpeg')) && !asArray.some(endsWith('.webp'))
+        && !asArray.some(endsWith('.avif'))) {
         this.errText = 'No png|jpg|webp|avif file selected';
         return;
       }

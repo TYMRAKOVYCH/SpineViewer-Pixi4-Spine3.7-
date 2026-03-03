@@ -12,7 +12,7 @@
       <div slot="content">
         Click to select <br>
         or drag here <br>
-        *.json, *.atlas & *.png files
+        *.json, *.atlas & images (*.png, *.jpg, *.jpeg, *.webp, *.avif)
       </div>
       <el-button
           type="primary"
@@ -169,6 +169,7 @@ export default {
 
       if (!asArray.some(endsWith('.png'))
         && !asArray.some(endsWith('.jpg'))
+        && !asArray.some(endsWith('.jpeg'))
         && !asArray.some(endsWith('.webp'))
         && !asArray.some(endsWith('.avif'))) {
         this.errText = 'No png|jpg|webp|avif file selected';

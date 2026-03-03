@@ -1,5 +1,6 @@
 import Vue from 'vue';
 import * as PIXI from 'pixi.js';
+import 'pixi-spine';
 import App from './App.vue';
 import store from './store';
 import './registerServiceWorker';

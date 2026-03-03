@@ -44,7 +44,7 @@
 
 <script>
 import { mapGetters } from 'vuex';
-import { SpineSprite } from '@pixi-spine/all-4.1';
+import { SpineSprite } from '@/plugins/SpineElement';
 import * as PIXI from 'pixi.js';
 
 export default {

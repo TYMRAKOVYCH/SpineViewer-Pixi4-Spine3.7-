@@ -113,7 +113,7 @@ export default {
       backgroundColor: this.stageBGColor,
     };
 
-    this.canvasRenderer = new PIXI.Renderer({
+    this.canvasRenderer = new PIXI.CanvasRenderer({
       ...generalAppOptions,
       view: this.$refs.previewStageCanvas2d,
       width: this.$refs.previewStageCanvas2d.offsetWidth,
@@ -121,8 +121,8 @@ export default {
     });
     this.$refs.previewStageCanvas2d.addEventListener('contextmenu', this.preventDef);
 
-    if (PIXI.utils.isWebGLSupported()) {
-      this.webGLRenderer = new PIXI.Renderer({
+    if (PIXI.utils.isWebGLSupported && PIXI.utils.isWebGLSupported()) {
+      this.webGLRenderer = new PIXI.WebGLRenderer({
         ...generalAppOptions,
         view: this.$refs.previewStageWebGL,
         width: this.$refs.previewStageWebGL.offsetWidth,
@@ -132,7 +132,8 @@ export default {
     }
 
     const stageIsWebGL = this.stageRenderType === PIXI.RENDERER_TYPE.WEBGL;
-    const useWebGL = stageIsWebGL && PIXI.utils.isWebGLSupported();
+    const webGLSupported = typeof PIXI.utils.isWebGLSupported === 'function' && PIXI.utils.isWebGLSupported();
+    const useWebGL = stageIsWebGL && webGLSupported && this.webGLRenderer;
     // eslint-disable-next-line no-underscore-dangle
     window.__PIXI_RENDERER__ = this.webGLRenderer;
 
@@ -162,8 +163,9 @@ export default {
     this.tracksInfoEl.anchor.y = 1;
     this.stage.addChild(this.tracksInfoEl);
 
-    this.ticker = new PIXI.Ticker();
+    this.ticker = new PIXI.ticker.Ticker();
     this.ticker.add(this.render, this, PIXI.UPDATE_PRIORITY.LOW);
+    this.ticker.add(this.$_updateSpine, this, PIXI.UPDATE_PRIORITY.HIGH);
 
     this.switchRenderType(useWebGL);
     this.addStoreListeners();
@@ -179,8 +181,8 @@ export default {
       );
 
       this.wrapper.position.set(
-        this.renderer.screen.width / 2,
-        this.renderer.screen.height / 2,
+        this.renderer.width / 2,
+        this.renderer.height / 2,
       );
     }, 300);
 
@@ -239,8 +241,10 @@ export default {
 
     this.canvasRenderer.view.removeEventListener('contextmenu', this.preventDef);
     this.canvasRenderer.destroy();
-    this.webGLRenderer.view.removeEventListener('contextmenu', this.preventDef);
-    this.webGLRenderer.destroy();
+    if (this.webGLRenderer) {
+      this.webGLRenderer.view.removeEventListener('contextmenu', this.preventDef);
+      this.webGLRenderer.destroy();
+    }
 
     this.interaction = null;
     this.renderer = null;
@@ -281,7 +285,7 @@ export default {
         tracksText.push(`${trackData.trackIndex}: ${trackData.animation.name}`);
       });
       // eslint-disable-next-line max-len
-      this.tracksInfoEl.position.y = this.renderer.screen.height - progressMargin - progressHeight - 20;
+      this.tracksInfoEl.position.y = this.renderer.height - progressMargin - progressHeight - 20;
       this.tracksInfoEl.position.x = progressMargin;
       this.tracksInfoEl.text = tracksText.join('\n');
 
@@ -304,8 +308,8 @@ export default {
 
       this.progressEl.drawRect(
         progressMargin,
-        this.renderer.screen.height - progressMargin - progressHeight,
-        ((this.renderer.screen.width - progressMargin * 2) * percent),
+        this.renderer.height - progressMargin - progressHeight,
+        ((this.renderer.width - progressMargin * 2) * percent),
         progressHeight,
       );
       this.progressEl.endFill();
@@ -319,8 +323,8 @@ export default {
       // this.progressEl.beginFill(0xff6604, 0.4);
       // this.progressEl.drawRect(
       //   progressMargin,
-      //   this.renderer.screen.height - progressMargin - progressHeight,
-      //   ((this.renderer.screen.width - progressMargin * 2) * percent),
+      //   this.renderer.height - progressMargin - progressHeight,
+      //   ((this.renderer.width - progressMargin * 2) * percent),
       //   progressHeight,
       // );
       //
@@ -350,7 +354,7 @@ export default {
         const label = new PIXI.Text(text, defineTextStyleByType(type));
 
         label.position.x = 15;
-        label.position.y = this.renderer.screen.height - 50;
+        label.position.y = this.renderer.height - 50;
 
         this.stage.addChild(label);
 
@@ -388,11 +392,11 @@ export default {
           this.progressEventEl.lineStyle(1, 0x808080, 0.7);
 
           const percent = event.time / entry.animationEnd;
-          const allWidth = (this.renderer.screen.width - progressMargin * 2);
+          const allWidth = (this.renderer.width - progressMargin * 2);
 
           this.progressEventEl.drawRect(
             allWidth * percent,
-            this.renderer.screen.height - progressMargin - progressHeight,
+            this.renderer.height - progressMargin - progressHeight,
             5,
             progressHeight,
           );
@@ -525,7 +529,7 @@ export default {
       this.watchers.push(
         this.$store.watch((state) => state.stageColor,
           () => {
-            self.webGLRenderer.backgroundColor = self.stageBGColor;
+            if (self.webGLRenderer) self.webGLRenderer.backgroundColor = self.stageBGColor;
             self.canvasRenderer.backgroundColor = self.stageBGColor;
           }),
         this.$store.watch((state) => state.renderType,
@@ -608,16 +612,21 @@ export default {
         const bounds = this.wrapper.getLocalBounds();
 
         this.$store.commit('changeImgPos', {
-          x: Math.round(this.renderer.screen.width / 2 - bounds.width / 2),
-          y: Math.round(this.renderer.screen.height / 2 - bounds.height / 2),
+          x: Math.round(this.renderer.width / 2 - bounds.width / 2),
+          y: Math.round(this.renderer.height / 2 - bounds.height / 2),
         });
       } else {
         this.wrapper.texture = null;
       }
     },
+    $_updateSpine(delta) {
+      if (this.spineEl && this.spineEl.autoUpdate !== false) {
+        this.spineEl.update(delta / 60);
+      }
+    },
     render() {
       updateTween();
-      this.curFPS = this.ticker.FPS;
+      this.curFPS = this.ticker.FPS || this.ticker.lastTime;
       this.renderer.render(this.stage);
 
       this.$_trackAnimationProgress();

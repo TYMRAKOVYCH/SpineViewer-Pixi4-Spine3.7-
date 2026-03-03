@@ -24,7 +24,7 @@
         </el-form>
         <p class="small-text">
           Pixi Spine Viewer (Pixi v{{PIXI_VERSION}}
-          Pixi-Spine v{{PIXI_SPINE_VERSION}} / 4.1)
+          Pixi-Spine v{{PIXI_SPINE_VERSION}} / 3.7)
 
           <br>
           <a href="../pixi-spine-viewer-4x-3_7/">Pixi v4.x & Spine 3.7 is here</a><br>
